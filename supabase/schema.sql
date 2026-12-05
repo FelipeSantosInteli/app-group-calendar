@@ -9,6 +9,17 @@ create extension if not exists pgcrypto with schema extensions;
 -- ---------------------------------------------------------------------
 -- Tabelas
 -- ---------------------------------------------------------------------
+--
+--   auth.users 1───1 profiles 1───N group_members N───1 groups
+--                       │                                  │
+--                       │ created_by / updated_by          │ group_id
+--                       └──────────────N events N──────────┘
+--
+--  * profiles.id      = auth.users.id  (apagar a conta apaga o perfil)
+--  * group_members    = tabela de ligação usuário ↔ grupo (PK composta)
+--  * events.group_id  → groups.id      (apagar o grupo apaga os eventos)
+--  * events.created_by/updated_by → profiles.id (se a conta for apagada,
+--    o evento continua no grupo, só perde o autor → por isso aceita null)
 
 -- Perfil público do usuário (nome exibido no app). Criado por trigger.
 create table if not exists public.profiles (
@@ -268,8 +279,42 @@ grant execute on function public.join_group_by_code(text) to authenticated;
 grant execute on function public.regenerate_invite(uuid)  to authenticated;
 
 -- ---------------------------------------------------------------------
--- Row Level Security (US-14: isolamento entre grupos)
+-- Permissões (1ª camada): o que cada papel pode fazer em cada tabela/coluna
 -- ---------------------------------------------------------------------
+-- O Supabase concede tudo a anon/authenticated por padrão. Aqui isso é
+-- substituído pelo mínimo necessário:
+--   * anon (não logado): nenhum acesso às tabelas.
+--   * authenticated: só as operações que o app usa e, na escrita, só as
+--     colunas editáveis (id, group_id, created_by etc. nunca podem ser
+--     alterados diretamente pela API do Supabase).
+--   * Não existe DELETE físico: apagar um evento = preencher deleted_at.
+-- O service_role (usado só no script de teste) não é afetado.
+
+revoke all on table public.profiles, public.groups, public.group_members, public.events
+  from anon, authenticated;
+
+grant select                on table public.profiles      to authenticated;
+grant update (name)         on table public.profiles      to authenticated;
+
+grant select                on table public.groups        to authenticated;
+grant select                on table public.group_members to authenticated;
+
+grant select                on table public.events        to authenticated;
+grant insert (group_id, title, description, location, event_date, start_time, end_time)
+                            on table public.events        to authenticated;
+grant update (title, description, location, event_date, start_time, end_time, deleted_at)
+                            on table public.events        to authenticated;
+
+-- ---------------------------------------------------------------------
+-- Row Level Security (2ª camada): quais LINHAS cada usuário enxerga/altera
+-- ---------------------------------------------------------------------
+-- "Os próprios dados" de um usuário são:
+--   * o próprio perfil (só ele altera o nome);
+--   * os grupos dos quais é membro, os membros desses grupos e seus eventos.
+-- Tudo o que pertence a grupos dos quais o usuário NÃO participa é
+-- invisível: SELECT não retorna, UPDATE afeta 0 linhas e INSERT é negado.
+-- Entrar/criar grupo e gerar convite passam pelas funções RPC acima, que
+-- validam o usuário antes de escrever.
 
 alter table public.profiles      enable row level security;
 alter table public.groups        enable row level security;

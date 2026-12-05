@@ -110,7 +110,17 @@ async function main() {
   check('B não apaga (lógico) o evento de A', !del.error && del.data.length === 0, JSON.stringify(del));
 
   const hardDel = await B.db.from('events').delete().eq('id', evA.id).select();
-  check('B não apaga (físico) o evento de A', !hardDel.error && hardDel.data.length === 0, JSON.stringify(hardDel));
+  check('B não apaga (físico) o evento de A', Boolean(hardDel.error) || hardDel.data.length === 0, JSON.stringify(hardDel));
+
+  const ownHardDel = await A.db.from('events').delete().eq('id', evA.id);
+  check('Nem o próprio membro faz DELETE físico (só exclusão lógica)', Boolean(ownHardDel.error), 'delete foi aceito');
+
+  const chown = await A.db.from('events').update({ group_id: gB.id }).eq('id', evA.id);
+  check('Não é possível mover o evento para outro grupo (coluna bloqueada)', Boolean(chown.error), 'update de group_id aceito');
+
+  const anonDb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, opts);
+  const anonRead = await anonDb.from('events').select('id').eq('id', evA.id);
+  check('Usuário não logado não lê eventos', Boolean(anonRead.error) || anonRead.data.length === 0, JSON.stringify(anonRead));
 
   const ins = await B.db
     .from('events')
