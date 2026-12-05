@@ -1,0 +1,11 @@
+# Copie para .env e preencha com os dados do seu projeto Supabase
+# (Project Settings → API).
+SUPABASE_URL=https://nyscplzsojfoiszocpig.supabase.co/rest/v1/
+SUPABASE_ANON_KEY=sb_publishable_j3CHZETZoY3Txi-ISReg6A_o4pfq-VI
+
+# Usada APENAS pelo script de teste de RLS (npm run test:rls).
+# Nunca configure esta chave na Vercel.
+SUPABASE_SERVICE_ROLE_KEY=sb_publishable_j3CHZETZoY3Txi-ISReg6A_o4pfq-VI
+
+# Porta do servidor local (npm run dev)
+PORT=3000
