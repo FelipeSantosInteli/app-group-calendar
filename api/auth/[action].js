@@ -10,29 +10,58 @@ import { validateCredentials } from '../_lib/validation.js';
 //   POST /api/auth/logout
 //   GET  /api/auth/me
 
+const WEAK_PASSWORD_REASONS = {
+  length: 'ter mais caracteres',
+  characters: 'misturar letras maiúsculas, minúsculas, números e símbolos',
+  pwned: 'não ser uma senha conhecida em vazamentos',
+};
+
 function authErrorToHttp(error) {
   const msg = (error?.message || '').toLowerCase();
   const code = error?.code || '';
+  // Aparece nos logs da Vercel (Deployments → Logs) para diagnóstico.
+  console.error('[auth] erro do Supabase:', { code, status: error?.status, message: error?.message });
+
   if (code === 'invalid_credentials' || msg.includes('invalid login credentials')) {
     return new HttpError(401, 'E-mail ou senha incorretos.');
   }
   if (code === 'email_not_confirmed' || msg.includes('email not confirmed')) {
     return new HttpError(403, 'Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada.');
   }
-  if (code === 'user_already_exists' || msg.includes('already registered')) {
+  if (code === 'user_already_exists' || code === 'email_exists' || msg.includes('already registered')) {
     return new HttpError(409, 'Já existe uma conta com este e-mail.', { fields: { email: 'E-mail já cadastrado.' } });
   }
   if (code === 'weak_password' || msg.includes('password should')) {
-    return new HttpError(400, 'Senha muito fraca. Use pelo menos 6 caracteres.', {
-      fields: { password: 'Senha muito fraca.' },
+    const reasons = (error?.weak_password?.reasons || error?.reasons || [])
+      .map((r) => WEAK_PASSWORD_REASONS[r])
+      .filter(Boolean);
+    const detail = reasons.length ? `A senha precisa ${reasons.join(' e ')}.` : 'Escolha uma senha mais forte.';
+    return new HttpError(400, `Senha fraca. ${detail}`, { fields: { password: detail } });
+  }
+  if (code === 'email_address_invalid' || msg.includes('is invalid')) {
+    return new HttpError(400, 'Este e-mail não é aceito. Use um endereço de e-mail real.', {
+      fields: { email: 'E-mail não aceito.' },
     });
+  }
+  if (code === 'email_address_not_authorized' || msg.includes('not authorized')) {
+    // SMTP padrão do Supabase só envia e-mails para membros do time do projeto.
+    return new HttpError(
+      400,
+      'O servidor de e-mail do Supabase não pode enviar a confirmação para este endereço. ' +
+        'Desative "Confirm email" no Supabase ou configure um SMTP próprio.',
+    );
+  }
+  if (code === 'signup_disabled' || code === 'email_provider_disabled' || msg.includes('signups not allowed')) {
+    return new HttpError(403, 'Cadastro com e-mail está desativado no Supabase (Authentication → Sign In / Providers).');
   }
   if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || msg.includes('rate limit')) {
     return new HttpError(429, 'Muitas tentativas. Aguarde alguns minutos e tente novamente.');
   }
   if (msg.includes('refresh token')) return new HttpError(401, 'Sessão expirada. Entre novamente.');
-  console.error('[auth] erro:', error);
-  return new HttpError(400, 'Não foi possível concluir. Tente novamente.');
+  return new HttpError(
+    error?.status >= 400 && error?.status < 500 ? error.status : 400,
+    `Não foi possível concluir: ${error?.message || 'erro desconhecido'}${code ? ` (${code})` : ''}.`,
+  );
 }
 
 async function signup(req, res) {
