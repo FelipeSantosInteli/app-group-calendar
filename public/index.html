@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#dfe7ff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
+  <title>Calendário de Grupo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='10' width='52' height='48' rx='12' fill='%230a84ff'/%3E%3Crect x='6' y='10' width='52' height='14' rx='7' fill='%23ffffff' fill-opacity='.35'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="/js/guard.js"></script>
+</head>
+<body class="app-page">
+  <div class="backdrop" aria-hidden="true"></div>
+  <a class="skip-link" href="#main">Pular para o conteúdo</a>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="group-switcher" id="group-switcher" aria-haspopup="menu" aria-expanded="false" aria-controls="group-menu">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="group-name" id="group-name">Calendário de Grupo</span>
+        <svg class="icon icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="menu glass" id="group-menu" role="menu" hidden></div>
+    </div>
+
+    <nav class="tabs" id="tabs" aria-label="Visões do calendário" hidden>
+      <span class="tabs-indicator" aria-hidden="true"></span>
+      <a class="tab" href="#mes" data-view="mes">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        <span>Mês</span>
+      </a>
+      <a class="tab" href="#lista" data-view="lista">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>
+        <span>Lista</span>
+      </a>
+      <a class="tab" href="#membros" data-view="membros">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.1 4.3 1.8 5 4.4"/></svg>
+        <span>Membros</span>
+      </a>
+    </nav>
+
+    <div class="topbar-right">
+      <button type="button" class="btn btn-primary new-event-btn" id="new-event-btn" hidden>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="new-event-label">Novo evento</span>
+      </button>
+      <button type="button" class="avatar-btn" id="user-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu" aria-label="Menu da conta">
+        <span class="avatar avatar-md" id="user-avatar" aria-hidden="true"></span>
+      </button>
+      <div class="menu menu-right glass" id="user-menu" role="menu" hidden></div>
+    </div>
+  </header>
+
+  <main id="main" class="main" tabindex="-1">
+    <section class="view view-loading" id="view-loading" aria-busy="true">
+      <div class="spinner" role="status" aria-label="Carregando"></div>
+    </section>
+
+    <!-- Usuário ainda sem grupo -->
+    <section class="view" id="view-onboarding" hidden aria-labelledby="onb-title">
+      <div class="onboarding">
+        <h1 class="view-title" id="onb-title">Bem-vindo! 👋</h1>
+        <p class="view-subtitle">Crie um grupo para começar ou entre em um grupo existente com um código de convite.</p>
+        <div class="onboarding-grid">
+          <form class="card glass" id="onb-create-form" novalidate>
+            <h2 class="card-title">Criar um grupo</h2>
+            <div class="field">
+              <label for="onb-group-name">Nome do grupo</label>
+              <input id="onb-group-name" name="name" type="text" maxlength="60" placeholder="Ex.: Família, Turma do futebol" autocomplete="off">
+              <p class="field-error" id="onb-err-name" data-error-for="name" hidden></p>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Criar grupo</button>
+          </form>
+
+          <form class="card glass" id="onb-join-form" data-join-form novalidate>
+            <h2 class="card-title">Entrar em um grupo</h2>
+            <div class="field">
+              <label for="onb-join-code">Código do convite</label>
+              <input id="onb-join-code" name="code" type="text" placeholder="Cole o código ou o link" autocomplete="off" autocapitalize="off" spellcheck="false">
+              <p class="field-error" id="onb-err-code" data-error-for="code" hidden></p>
+            </div>
+            <button type="submit" class="btn btn-block">Entrar no grupo</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-mes" hidden aria-label="Calendário mensal"></section>
+    <section class="view" id="view-lista" hidden aria-label="Próximos eventos"></section>
+    <section class="view" id="view-membros" hidden aria-label="Membros do grupo"></section>
+  </main>
+
+  <div class="toast-region" id="toast-region" popover="manual" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

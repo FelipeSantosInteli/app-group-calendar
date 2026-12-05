@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#dfe7ff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
+  <title>Entrar · Calendário de Grupo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='10' width='52' height='48' rx='12' fill='%230a84ff'/%3E%3Crect x='6' y='10' width='52' height='14' rx='7' fill='%23ffffff' fill-opacity='.35'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="auth-page">
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <main class="auth-wrap">
+    <section class="auth-card glass" aria-labelledby="auth-title">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">Calendário de Grupo</span>
+      </div>
+
+      <h1 id="auth-title" class="auth-title">Entrar</h1>
+      <p class="auth-invite" id="auth-invite" hidden>Entre ou crie sua conta para aceitar o convite do grupo.</p>
+
+      <form id="auth-form" class="form" novalidate>
+        <div class="field" id="field-name" hidden>
+          <label for="name">Nome</label>
+          <input id="name" name="name" type="text" autocomplete="name" maxlength="80" placeholder="Como o grupo vai te ver">
+          <p class="field-error" id="err-name" data-error-for="name" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="email">E-mail</label>
+          <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="voce@exemplo.com">
+          <p class="field-error" id="err-email" data-error-for="email" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="password">Senha</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required minlength="6" placeholder="••••••••">
+          <p class="field-error" id="err-password" data-error-for="password" hidden></p>
+        </div>
+
+        <p class="form-alert" id="form-alert" role="alert" hidden></p>
+        <p class="form-success" id="form-success" role="status" hidden></p>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="submit-btn">Entrar</button>
+      </form>
+
+      <p class="auth-switch">
+        <span id="switch-text">Não tem conta?</span>
+        <button type="button" class="link-btn" id="switch-btn">Criar conta</button>
+      </p>
+    </section>
+  </main>
+
+  <script type="module" src="/js/auth-page.js"></script>
+</body>
+</html>
